@@ -1,0 +1,27 @@
+{
+  "name": "check-adapter-22",
+  "version": "0.0.0",
+  "private": true,
+  "dependencies": {
+    "@angular/core": "22.3.3",
+    "@angular/common": "22.3.3",
+    "@angular/platform-browser": "22.3.3",
+    "@angular/compiler": "22.3.3",
+    "abp-ng2-module": "file:../tarballs/abp-ng2-module-13.0.0.tgz",
+    "rxjs": "7.8.2",
+    "tslib": "2.8.1",
+    "abp-web-resources": "6.1.0"
+  },
+  "devDependencies": {
+    "@angular/cli": "22.3.1",
+    "@angular/build": "22.3.1",
+    "@angular/compiler-cli": "22.3.3",
+    "typescript": "6.0.3"
+  },
+  "overrides": {
+    "@oxc-parser/binding-wasm32-wasi@0.158.0": {
+      "@emnapi/core": "2.0.0-beta.3",
+      "@emnapi/runtime": "2.0.0-beta.3"
+    }
+  }
+}
