@@ -4,6 +4,12 @@
 
 正式包名为 **`@du-abp/abp-ng2-module`**，已在 npmjs 公开[首发版 13.1.0](https://www.npmjs.com/package/@du-abp/abp-ng2-module/v/13.1.0)。后续版须从登记的公开提交制包并独立验收。[生产库说明](projects/abp-ng2-module/README.md)给出全局资源要求及拦截器注册方式。[制包边界](PUBLISH.MD)说明哪些输入可用于验收。
 
+## 维护与交付
+
+公开仓 `dusdong/abp-ng2-module` 负责适配器的导出、声明、peer 依赖、服务与拦截器回归。集成分支为 `master`，任务使用 `codex/<任务>`。发行仓以 `abp-ng2-module` 的 gitlink 固定源码提交。核对登记源与提交后在具名分支工作，固定版本也不使用分离 HEAD 验收。
+
+组件维护者按原锁构建并验证实包。发行维护者用同一归档在下列三组 Angular 版本分别验证正式包名、旧名精确别名和单实例，再单独审批 npm 发布。回归时暂停切换，在独立具名分支恢复上次已验提交、对应包和锁，重验拦截器及真实请求，不覆盖已发布版本。
+
 ## 身份和兼容性
 
 - 以 [npm 上游 13.0.0](https://registry.npmjs.org/abp-ng2-module/13.0.0) 为基线，保留 16 个运行时导出、3 个仅类型导出和 `tslib ^2.8.1`。上游只声明 Angular 21。维护版的 common、core peer 为 `^21.2.4 || ^22.0.0`，直接使用的 RxJS 由应用提供，peer 为 `^7.8.2`。
