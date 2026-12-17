@@ -25,10 +25,10 @@ test('开发根禁止发布，不提供发布脚本', () => {
 
 test('生产包保留作者，指向维护仓并声明发行身份与依赖', () => {
   assert.equal(manifest.name, '@du-abp/abp-ng2-module');
-  assert.equal(manifest.version, '13.1.0');
   assert.equal(manifest.description, '经典 ASP.NET Boilerplate 的 Angular 适配器（独立维护版）');
   assert.equal(manifest.private, undefined);
   const source = JSON.parse(readFileSync(new URL('package.json', project), 'utf8'));
+  assert.equal(manifest.version, source.version);
   for (const pkg of [source, manifest]) {
     assert.deepEqual(pkg.publishConfig, {
       registry: 'https://registry.npmjs.org/',

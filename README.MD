@@ -2,7 +2,7 @@
 
 本仓由 [dusdong](https://github.com/dusdong/abp-ng2-module) 独立维护，问题请提交到[维护仓](https://github.com/dusdong/abp-ng2-module/issues)。上游为 [aspnetboilerplate/abp-ng2-module](https://github.com/aspnetboilerplate/abp-ng2-module)，原作者 Halil İbrahim Kalkan。生产库沿用 MIT，已从上游[初始提交](https://github.com/aspnetboilerplate/abp-ng2-module/blob/425ebf42e71910f9e9d5ef4c101910c6aab734c5/LICENSE)恢复[完整许可](projects/abp-ng2-module/LICENSE)。
 
-正式包名为 **`@du-abp/abp-ng2-module`**，首发目标为 `13.1.0`（npmjs、public、latest）。固定公开提交和发行仓 gitlink 后须重新制包并完成验收。[生产库说明](projects/abp-ng2-module/README.md)给出全局资源要求及拦截器注册方式。[制包边界](PUBLISH.MD)说明哪些输入可用于验收。
+正式包名为 **`@du-abp/abp-ng2-module`**，已在 npmjs 公开[首发版 13.1.0](https://www.npmjs.com/package/@du-abp/abp-ng2-module/v/13.1.0)。后续版须从登记的公开提交制包并独立验收。[生产库说明](projects/abp-ng2-module/README.md)给出全局资源要求及拦截器注册方式。[制包边界](PUBLISH.MD)说明哪些输入可用于验收。
 
 ## 身份和兼容性
 
@@ -12,40 +12,27 @@
 
 ## 从干净副本制包与回归
 
-在干净副本根目录使用 Node.js 24.22.3、Yarn Classic 1.22.22、npm 11.21.2、tar 和 Chrome。以下步骤将自产归档解到独立副本的空包目录，保持原锁及原依赖不变。已存在同名目录时请换用新副本。只对可信的本地构建输出执行解包。
+使用 Python 3.11+、Git、Node.js 24.22.3、Yarn Classic 1.22.22、npm 11.21.2、tar 和 Chrome。在组件仓干净检出根目录运行。请先将 `CHROME_BIN` 设为 Chrome 可执行文件绝对路径。Karma 仅监听动态回环端口。
 
 ```sh
 set -e
-yarn install --frozen-lockfile --non-interactive
-node_modules/.bin/ng test abp-ng2-module --watch=false --browsers=ChromeHeadless
-node_modules/.bin/ng build abp-ng2-module --configuration production
-work=$(mktemp -d)
-mkdir "$work/tarballs"
-npm pack ./dist/abp-ng2-module --ignore-scripts --pack-destination "$work/tarballs"
-export ADAPTER_TGZ="$work/tarballs/du-abp-abp-ng2-module-13.1.0.tgz"
-shasum -a 256 "$ADAPTER_TGZ"
-
-mkdir -p node_modules/@du-abp
-mkdir node_modules/@du-abp/abp-ng2-module
-tar -xzf "$ADAPTER_TGZ" --strip-components=1 -C node_modules/@du-abp/abp-ng2-module
-node --test tests/package.test.mjs
-node_modules/.bin/tsc -p projects/abp-ng2-module/tsconfig.package.json --noEmit
-node_modules/.bin/ng test abp-ng2-module --watch=false --browsers=ChromeHeadless \
-  --include=abp-http-interceptor.package.ts --ts-config=projects/abp-ng2-module/tsconfig.package.json
+python3 -B -m unittest discover -s tests -p 'test_npm*.py' -v
+work="$(mktemp -d)/component"
+python3 -B scripts/npm_check.py "$work"
 ```
+
+[独立 CI](.github/workflows/npm-ci.yml) 对 master 推送和目标为 master 的 PR 运行同一检查。PR 记录来源和合并检出，CI 无发布权限，产物不进入发行流程。脚本比对 Git 锁与生产清单，冻结安装后运行 Karma 和 production partial 构建，在 `dist/abp-ng2-module` 上仅执行一次 `npm pack --ignore-scripts`，再以该归档为 `ADAPTER_TGZ` 核对实包、类型与拦截器。仅使用新目录，成功时 `$work/tarballs` 中有一个 tgz 及绑定其 SHA-256 的 `component.json`。默认使用独立空缓存。本地已有可信的独立原锁缓存时，可设置 `YARN_CACHE_FOLDER` 并以 `YARN_OFFLINE=1` 离线单并发安装。
 
 包检查逐件比对归档、生产输出和解包目录，核对声明与上游 tarball 中 `types/abp-ng2-module.d.ts` 的 SHA-256。第二次 Karma 仅从包根导入拦截器，使用 Angular 测试后端和模拟的全局 `abp`，检查租户、语言、正常响应、普通及 Blob 错误、单次 401 在无服务、续期成功、返回 false 和报错时的请求次数与终态。超时会单独失败。此处未覆盖并发续期、跨轮恢复、真实资源运行和后端联调。
 
 ## 独立应用编译夹具
 
-沿用同一终端中的 `work` 和归档。首次执行从空目录生成消费锁，保留各自的锁及归档。复验同一组合时从各自应用目录的 `npm ci` 步骤开始。
+沿用同一终端中的 `work` 和归档。脚本只在临时副本中按本次文件名生成 `file:` 依赖，保留原始夹具。首次执行从空目录生成消费锁，保留各自的锁及归档。复验同一组合时从各自应用目录的 `npm ci` 步骤开始。
 
 ```sh
 check_adapter_consumer() (
   set -e
-  cp -R tests/consumer "$work/app$1"
   cd "$work/app$1"
-  cp "package-$1.json" package.json
   npm install --package-lock-only --ignore-scripts --strict-peer-deps
   npm ci --strict-peer-deps
   npm ls @du-abp/abp-ng2-module @angular/common @angular/core rxjs abp-web-resources
