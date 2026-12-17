@@ -1,25 +1,44 @@
-# Important
+# 经典 ASP.NET Boilerplate Angular 适配器
 
-Issues of this repository are tracked on https://github.com/aspnetboilerplate/aspnetboilerplate. Please create your issues on https://github.com/aspnetboilerplate/aspnetboilerplate/issues.
+本仓由 [dusdong](https://github.com/dusdong/abp-ng2-module) 独立维护，问题请提交到[维护仓](https://github.com/dusdong/abp-ng2-module/issues)。上游为 [aspnetboilerplate/abp-ng2-module](https://github.com/aspnetboilerplate/abp-ng2-module)，原作者 Halil İbrahim Kalkan。生产库沿用 MIT，已从上游[初始提交](https://github.com/aspnetboilerplate/abp-ng2-module/blob/425ebf42e71910f9e9d5ef4c101910c6aab734c5/LICENSE)恢复[完整许可](projects/abp-ng2-module/LICENSE)。
 
-# abp-ng2-module
+正式包名为 **`@du-abp/abp-ng2-module`**，首发目标为 `13.1.0`（npmjs、public、latest）。固定公开提交和发行仓 gitlink 后须重新制包并完成验收。[生产库说明](projects/abp-ng2-module/README.md)给出全局资源要求及拦截器注册方式。[制包边界](PUBLISH.MD)说明哪些输入可用于验收。
 
-## Angular 21 和 22 本地候选
+## 身份和兼容性
 
-使用 Node.js 24.22.3、Yarn Classic 1.22.22 和 npm 11.21.2。在包含本次 peer 变更的干净副本根目录执行以下命令。库继续按原锁以 Angular 21 构建，两个应用分别链接同一份 partial 输出。
+- 以 [npm 上游 13.0.0](https://registry.npmjs.org/abp-ng2-module/13.0.0) 为基线，保留 16 个运行时导出、3 个仅类型导出和 `tslib ^2.8.1`。上游只声明 Angular 21。维护版的 common、core peer 为 `^21.2.4 || ^22.0.0`，直接使用的 RxJS 由应用提供，peer 为 `^7.8.2`。
+- 使用原锁的 Angular 21.2.4、TypeScript 5.9.3、ng-packagr 21.2.0 生产 partial 库。保留 ng-packagr 从 scoped 包名生成文件名的默认行为。按 `exports["."]` 查找 JS 和声明，避免硬编码内部文件路径。
+- 组件运行测试使用 Angular 21.2.4 和 RxJS 7.8.2。下方两个独立应用夹具用于编译检查。Angular 21.2.4、22.0.0、22.3.3 的完整应用兼容结论需分别以同一归档的实测为准。
+
+## 从干净副本制包与回归
+
+在干净副本根目录使用 Node.js 24.22.3、Yarn Classic 1.22.22、npm 11.21.2、tar 和 Chrome。以下步骤将自产归档解到独立副本的空包目录，保持原锁及原依赖不变。已存在同名目录时请换用新副本。只对可信的本地构建输出执行解包。
 
 ```sh
+set -e
 yarn install --frozen-lockfile --non-interactive
 node_modules/.bin/ng test abp-ng2-module --watch=false --browsers=ChromeHeadless
 node_modules/.bin/ng build abp-ng2-module --configuration production
-node --test tests/package.test.mjs
 work=$(mktemp -d)
 mkdir "$work/tarballs"
 npm pack ./dist/abp-ng2-module --ignore-scripts --pack-destination "$work/tarballs"
-shasum -a 256 "$work/tarballs/abp-ng2-module-13.0.0.tgz"
+export ADAPTER_TGZ="$work/tarballs/du-abp-abp-ng2-module-13.1.0.tgz"
+shasum -a 256 "$ADAPTER_TGZ"
+
+mkdir -p node_modules/@du-abp
+mkdir node_modules/@du-abp/abp-ng2-module
+tar -xzf "$ADAPTER_TGZ" --strip-components=1 -C node_modules/@du-abp/abp-ng2-module
+node --test tests/package.test.mjs
+node_modules/.bin/tsc -p projects/abp-ng2-module/tsconfig.package.json --noEmit
+node_modules/.bin/ng test abp-ng2-module --watch=false --browsers=ChromeHeadless \
+  --include=abp-http-interceptor.package.ts --ts-config=projects/abp-ng2-module/tsconfig.package.json
 ```
 
-在同一终端按以下方式运行两次编译验收。每次从空目录生成消费锁，复验同一组合时保留各自的锁和归档，直接从 `npm ci` 开始。保留 `file:` 来源和归档摘要，防止从公共注册表取得同名同版的其他内容。
+包检查逐件比对归档、生产输出和解包目录，核对声明与上游 tarball 中 `types/abp-ng2-module.d.ts` 的 SHA-256。第二次 Karma 仅从包根导入拦截器，使用 Angular 测试后端和模拟的全局 `abp`，检查租户、语言、正常响应、普通及 Blob 错误、单次 401 在无服务、续期成功、返回 false 和报错时的请求次数与终态。超时会单独失败。此处未覆盖并发续期、跨轮恢复、真实资源运行和后端联调。
+
+## 独立应用编译夹具
+
+沿用同一终端中的 `work` 和归档。首次执行从空目录生成消费锁，保留各自的锁及归档。复验同一组合时从各自应用目录的 `npm ci` 步骤开始。
 
 ```sh
 check_adapter_consumer() (
@@ -29,7 +48,7 @@ check_adapter_consumer() (
   cp "package-$1.json" package.json
   npm install --package-lock-only --ignore-scripts --strict-peer-deps
   npm ci --strict-peer-deps
-  npm ls abp-ng2-module @angular/common @angular/core
+  npm ls @du-abp/abp-ng2-module @angular/common @angular/core rxjs abp-web-resources
   node_modules/.bin/tsc -p tsconfig.json --noEmit
   node_modules/.bin/ng build sample --configuration production
 )
@@ -37,46 +56,6 @@ check_adapter_consumer 21
 check_adapter_consumer 22
 ```
 
-Angular 22 夹具在 `@oxc-parser/binding-wasm32-wasi@0.158.0` 下将 `@emnapi/core` 和 `@emnapi/runtime` 固定为 `2.0.0-beta.3`。原来的 `2.0.0-alpha.6` 不满足 `@napi-rs/wasm-runtime@1.2.7` 的 peer，导致 npm 严格解算失败。该设置仅用于这份测试工具链，适配器及 Angular 的 peer 均按清单原样检查。
+检查消费锁的 `file:` 来源及完整性，核对实装文件与归档一致。按实装 `package.json` 的 `exports["."].default` 找到 FESM。在 21.2.4 的 `dist/stats.json` 和 22.3.3 的 `dist/browser-stats.json` 中核对浏览器 JS 的 `outputs`，确认 `inputs` 中该文件的 `bytesInOutput` 大于零。
 
-核对实装文件与归档一致，并检查 Angular 21 的 `dist/stats.json` 和 Angular 22 的 `dist/browser-stats.json` 中浏览器 JS 对应的 `outputs` 条目。其 `inputs` 下的 `node_modules/abp-ng2-module/fesm2022/abp-ng2-module.mjs` 应有正数 `bytesInOutput`。此夹具只验证编译，接入应用时仍需加载经典全局脚本并完成运行验证。
-
-## Installation
-
-从公共注册表安装上游包时，按其实际 peer 范围选择 Angular 版本。
-
-```bash
-$ npm install abp-ng2-module --save
-```
-## Development
-
-To generate all `*.js`, `*.js.map` and `*.d.ts` files:
-
-```bash
-$ ng build abp-ng2-module --configuration=production
-```
-
-## AbpHttpInterceptor
-
-In order to use AbpHttpInterceptor in your module, first import it and AbpHttpInterceptor into your module like below;
-
-```ts
-import { AbpModule, AbpHttpInterceptor } from 'abp-ng2-module';
-import { HTTP_INTERCEPTORS } from '@angular/common/http';
-```
-
-then, add it to your module providers like below;
-
-```ts
-imports: [
-    ///other imports
-],
-providers: [
-    ///other providers
-    { provide: HTTP_INTERCEPTORS, useClass: AbpHttpInterceptor, multi: true }
-]
-```
-
-## License
-
-MIT
+22.3.3 夹具在 `@oxc-parser/binding-wasm32-wasi@0.158.0` 下将 `@emnapi/core` 和 `@emnapi/runtime` 固定为 `2.0.0-beta.3`。原来的 `2.0.0-alpha.6` 不满足 `@napi-rs/wasm-runtime@1.2.7` 的 peer。此覆盖仅用于该夹具，适配器和 Angular 的 peer 均按清单原样检查。

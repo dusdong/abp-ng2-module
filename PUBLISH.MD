@@ -1,5 +1,7 @@
-# Publish Package
+# 生产包交接
 
-1. Go to root directory and run `ng build abp-ng2-module --configuration production`
-2. Go to `dist\abp-ng2-module` folder
-3. Run `npm publish --//registry.npmjs.org/:_authToken=YOUR_NPM_TOKEN`
+正式身份为 `@du-abp/abp-ng2-module@13.1.0`。生产清单的 `publishConfig` 指向 `https://registry.npmjs.org/`，访问范围为 `public`，标签为 `latest`。开发根为私有构建工程，禁止发布。维护仓的 GitHub 账号不能证明 npm scope 所有权。
+
+1. 工作副本及旧隔离归档仅供验证。确认组件提交可从公开维护仓取得、发行仓已固定对应 gitlink 后，按 [README](README.MD) 从该提交的干净副本冻结安装，运行组件回归，只从 `dist/abp-ng2-module` 的 production partial 输出制包。保留源码提交、工作树差异、根锁摘要、工具版本、原始归档和 SHA-256。
+2. 核对包身份、上游归属、MIT 许可、说明、导出、声明和源码映射。使用同一归档运行拦截器测试和独立消费验收。更换身份、版本、清单或归档字节后重新验收。
+3. 对外发行前另行核实 scope 控制权、版本占用、目标 registry、访问范围、标签及具体授权。确认最终版本归档通过两代 Angular、原名别名和代表性应用验证后，才可交接已验归档。发行后另从公开源回读元数据、完整性和下载摘要，复验干净消费。

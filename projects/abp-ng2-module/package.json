@@ -1,6 +1,6 @@
 {
-  "name": "abp-ng2-module",
-  "version": "13.0.0",
+  "name": "@du-abp/abp-ng2-module",
+  "version": "13.1.0",
   "keywords": [
     "angular",
     "aspnetboilerplate"
@@ -12,16 +12,23 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/aspnetboilerplate/abp-ng2-module"
+    "url": "git+https://github.com/dusdong/abp-ng2-module.git"
   },
   "bugs": {
-    "url": "https://github.com/aspnetboilerplate/abp-ng2-module/issues"
+    "url": "https://github.com/dusdong/abp-ng2-module/issues"
   },
   "peerDependencies": {
-    "@angular/common": "^21.0.0 || ^22.0.0",
-    "@angular/core": "^21.0.0 || ^22.0.0"
+    "@angular/common": "^21.2.4 || ^22.0.0",
+    "@angular/core": "^21.2.4 || ^22.0.0",
+    "rxjs": "^7.8.2"
   },
   "dependencies": {
     "tslib": "^2.8.1"
+  },
+  "description": "经典 ASP.NET Boilerplate 的 Angular 适配器（独立维护版）",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public",
+    "tag": "latest"
   }
 }

@@ -1,15 +1,14 @@
 {
-  "name": "abp-ng2-module",
+  "name": "abp-ng2-module-workspace",
   "version": "13.0.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
     "test": "ng test",
-    "lint": "ng lint",
-    "publish": "ng build abp-ng2-module --configuration production && cd dist && cd abp-ng2-module && npm publish"
+    "lint": "ng lint"
   },
-  "private": false,
+  "private": true,
   "keywords": [
     "angular",
     "angular21",
@@ -23,10 +22,10 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/aspnetboilerplate/abp-ng2-module"
+    "url": "git+https://github.com/dusdong/abp-ng2-module.git"
   },
   "bugs": {
-    "url": "https://github.com/aspnetboilerplate/abp-ng2-module/issues"
+    "url": "https://github.com/dusdong/abp-ng2-module/issues"
   },
   "dependencies": {
     "@angular/animations": "^21.2.4",
