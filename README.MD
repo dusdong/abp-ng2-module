@@ -29,7 +29,7 @@ python3 -B scripts/npm_check.py "$work"
 
 [独立 CI](.github/workflows/npm-ci.yml) 对 master 推送和目标为 master 的 PR 运行同一检查。PR 记录来源和合并检出，CI 无发布权限，产物不进入发行流程。脚本比对 Git 锁与生产清单，冻结安装后运行 Karma 和 production partial 构建，在 `dist/abp-ng2-module` 上仅执行一次 `npm pack --ignore-scripts`，再以该归档为 `ADAPTER_TGZ` 核对实包、类型与拦截器。仅使用新目录，成功时 `$work/tarballs` 中有一个 tgz 及绑定其 SHA-256 的 `component.json`。默认使用独立空缓存。本地已有可信的独立原锁缓存时，可设置 `YARN_CACHE_FOLDER` 并以 `YARN_OFFLINE=1` 离线单并发安装。
 
-包检查逐件比对归档、生产输出和解包目录，核对声明与上游 tarball 中 `types/abp-ng2-module.d.ts` 的 SHA-256。第二次 Karma 仅从包根导入拦截器，使用 Angular 测试后端和模拟的全局 `abp`，检查租户、语言、正常响应、普通及 Blob 错误、单次 401 在无服务、续期成功、返回 false 和报错时的请求次数与终态。超时会单独失败。此处未覆盖并发续期、跨轮恢复、真实资源运行和后端联调。
+包检查逐件比对归档、生产输出和解包目录，检查声明中的 49 段中文 JSDoc。测试仅在内存中将 TypeScript 识别的类和成员注释行还原为上游版本，再与上游 tarball 中 `types/abp-ng2-module.d.ts` 的原始 SHA-256 比对。其余字节须完全一致。第二次 Karma 仅从包根导入拦截器，使用 Angular 测试后端和模拟的全局 `abp`，检查租户、语言、正常响应、普通及 Blob 错误、单次 401 在无服务、续期成功、返回 false 和报错时的请求次数与终态。超时会单独失败。此处未覆盖并发续期、跨轮恢复、真实资源运行和后端联调。
 
 ## 独立应用编译夹具
 

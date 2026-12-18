@@ -4,6 +4,7 @@ import { hash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { test } from 'node:test';
+import ts from 'typescript';
 import '@angular/compiler';
 
 const root = new URL('../', import.meta.url);
@@ -82,6 +83,36 @@ test('归档仅含生产文件，逐件比对生产目录及供 Karma 使用的�
   }
 });
 
+// 上游只有续期方法带 JSDoc。仅还原声明上的独立注释行，保留其余字节（包括空白）参与原摘要核对。
+function restoreUpstreamDocs(text) {
+  const file = ts.createSourceFile('adapter.d.ts', text, ts.ScriptTarget.Latest, true);
+  const original = `    /**
+     * Try to authenticate with refresh token and return if auth succeed
+     */
+`;
+  let result = '';
+  let offset = 0;
+  let count = 0;
+  for (const declaration of file.statements.filter(ts.isClassDeclaration)) {
+    for (const node of [declaration, ...declaration.members]) {
+      for (const doc of ts.getJSDocCommentsAndTags(node).filter(ts.isJSDoc)) {
+        assert.match(doc.getText(file), /\p{Script=Han}/u, '公开声明缺少中文说明');
+        const start = text.lastIndexOf('\n', doc.pos - 1) + 1;
+        assert.equal(text.slice(start, doc.pos), node === declaration ? '' : '    ');
+        assert.equal(text[doc.end], '\n');
+        result += text.slice(offset, start);
+        if (declaration.name.text === 'RefreshTokenService' && node.name?.text === 'tryAuthWithRefreshToken') {
+          result += original;
+        }
+        offset = doc.end + 1;
+        count++;
+      }
+    }
+  }
+  assert.equal(count, 49, '请核对公开声明的中文 JSDoc 覆盖范围');
+  return result + text.slice(offset);
+}
+
 test('包根提供上游 13.0.0 的全部运行导出和相同的公开声明', async () => {
   assert.equal(import.meta.resolve(manifest.name), new URL(entry.default, installed).href);
   const api = await import(manifest.name);
@@ -92,7 +123,7 @@ test('包根提供上游 13.0.0 的全部运行导出和相同的公开声明', 
     'SettingService', 'TokenService', 'UtilsService'
   ]);
   // 对照 npm 上游原包 types/abp-ng2-module.d.ts，含三个仅类型导出。
-  assert.equal(hash('sha256', readFileSync(new URL(entry.types, output))),
+  assert.equal(hash('sha256', restoreUpstreamDocs(readFileSync(new URL(entry.types, output), 'utf8'))),
     '53584fab86bf50a3b38e7ed840c89421b36c2da3395db5dfcc205c25cad29dde');
 });
 

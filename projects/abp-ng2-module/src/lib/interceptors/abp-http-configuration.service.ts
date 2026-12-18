@@ -5,6 +5,7 @@ import { LogService } from '../services/log/log.service';
 import { HttpResponse } from '@angular/common/http';
 import { IErrorInfo, IAjaxResponse } from '../models';
 
+/** 配置经典拦截器的语言头及响应处理。默认提示和日志依赖全局 abp，跳转会改变当前页面。 */
 @Injectable({
     providedIn: 'root'
 })
@@ -15,7 +16,9 @@ export class AbpHttpConfigurationService {
         private _logService: LogService) {
     }
 
+    /** 默认用非空语言 Cookie 覆盖文化头。设为 false 时仅补缺，租户头与 Accept-Language 不受此开关影响。 */
     public forceHeaderCookieWrite: boolean = true;
+    /** 接收 Abp.Localization.CultureName Cookie 值的请求头名，默认 .AspNetCore.Culture。 */
     public localizationCultureHeaderName: string = '.AspNetCore.Culture';
 
     defaultError = <IErrorInfo>{
@@ -50,6 +53,7 @@ export class AbpHttpConfigurationService {
         }
     }
 
+    /** 跳转到调用方提供的可信地址，空值回到站点根路径。 */
     handleTargetUrl(targetUrl: string): void {
         if (!targetUrl) {
             location.href = '/';
@@ -58,6 +62,7 @@ export class AbpHttpConfigurationService {
         }
     }
 
+    /** 有消息对象时通过其 done 回调跳转，否则立即跳转。未指定目标时回到站点根路径。 */
     handleUnAuthorizedRequest(messagePromise: any, targetUrl?: string) {
         const self = this;
 
@@ -70,6 +75,7 @@ export class AbpHttpConfigurationService {
         }
     }
 
+    /** 按状态码展示默认错误，401 还会安排返回站点根路径。 */
     handleNonAbpErrorResponse(response: HttpResponse<any>) {
         const self = this;
 
@@ -92,6 +98,7 @@ export class AbpHttpConfigurationService {
         }
     }
 
+    /** 克隆响应并将正文替换为 result。成功时可跳转，业务失败时记录并提示错误，失败且状态为 401 时跳转。 */
     handleAbpResponse(response: HttpResponse<any>, ajaxResponse: IAjaxResponse): HttpResponse<any> {
         var newResponse: HttpResponse<any>;
 
@@ -125,6 +132,7 @@ export class AbpHttpConfigurationService {
         return newResponse;
     }
 
+    /** 按 JSON 内容类型和 __abp 标记识别响应，未匹配时返回 null。正文须可经 JSON 序列化还原为非空对象。 */
     getAbpAjaxResponseOrNull(response: HttpResponse<any>): IAjaxResponse | null {
         if (!response || !response.headers) {
             return null;
@@ -149,6 +157,7 @@ export class AbpHttpConfigurationService {
         return responseObj as IAjaxResponse;
     }
 
+    /** 识别到 ABP 包装时处理并返回克隆响应，未识别时返回原响应。 */
     handleResponse(response: HttpResponse<any>): HttpResponse<any> {
         var ajaxResponse = this.getAbpAjaxResponseOrNull(response);
         if (ajaxResponse == null) {
@@ -158,6 +167,7 @@ export class AbpHttpConfigurationService {
         return this.handleAbpResponse(response, ajaxResponse);
     }
 
+    /** 订阅时用 FileReader 读取文本，空输入发出空串。仅读取成功时发值并完成，未转发读取错误或绑定取消操作。 */
     blobToText(blob: any): Observable<string> {
         return new Observable<string>((observer: any) => {
             if (!blob) {

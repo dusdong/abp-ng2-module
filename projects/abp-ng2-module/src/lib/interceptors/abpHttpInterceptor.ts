@@ -10,6 +10,10 @@ import { AbpHttpConfigurationService } from './abp-http-configuration.service'
 import { RefreshTokenService } from './refresh-token.service'
 declare const abp: any;
 
+/**
+ * 为经过此实例的请求补充经典 ABP 请求头。应用须加载全局 abp 并显式注册拦截器。
+ * 本实现不筛选目标地址，应用应限制携带凭据的请求范围。
+ */
 @Injectable()
 export class AbpHttpInterceptor implements HttpInterceptor {
 
@@ -23,6 +27,12 @@ export class AbpHttpInterceptor implements HttpInterceptor {
         this.configuration = configuration;
     }
 
+    /**
+     * 用非空租户 Cookie 的解码值补齐缺失的同名请求头。已有以 Bearer 加空格开头的凭据会保留。
+     * 普通响应直接转发，JSON Blob 成功响应经配置服务处理。非 401 的普通错误原样发出。
+     * 401 续期成功后重发原请求，未提供服务或返回 false 时处理原错误。并发等待者只在成功时获通知，
+     * 失败时可能继续等待，续期发值前报错或取消也可能使本实例一直处于刷新中。
+     */
     intercept(request: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
         var modifiedRequest = this.normalizeRequestHeaders(request);
         return next.handle(modifiedRequest)
@@ -40,6 +50,7 @@ export class AbpHttpInterceptor implements HttpInterceptor {
             );
     }
 
+    /** 调用注入的续期实现，未注册时发出 false 并完成。 */
     protected tryGetRefreshTokenService(): Observable<boolean> {
         var _refreshTokenService = this._injector.get(RefreshTokenService, null);
 
@@ -79,6 +90,7 @@ export class AbpHttpInterceptor implements HttpInterceptor {
         }
     }
 
+    /** 克隆请求并设置禁用缓存及 AJAX 头，再按凭据、语言与租户配置补写请求头。 */
     protected normalizeRequestHeaders(request: HttpRequest<any>): HttpRequest<any> {
         var modifiedHeaders = new HttpHeaders();
         modifiedHeaders = request.headers.set("Pragma", "no-cache")
@@ -131,6 +143,7 @@ export class AbpHttpInterceptor implements HttpInterceptor {
         return headers;
     }
 
+    /** 没有以 “Bearer ” 开头的值且存在访问凭据时，替换 Authorization 头。 */
     protected addAuthorizationHeaders(headers: HttpHeaders): HttpHeaders {
         let authorizationHeaders = headers ? headers.getAll('Authorization') : null;
         if (!authorizationHeaders) {
@@ -171,6 +184,7 @@ export class AbpHttpInterceptor implements HttpInterceptor {
         return of(event);
     }
 
+    /** 普通错误直接发出。Blob 先按 JSON 文本解析并处理提示，再发出原错误，解析失败则发出解析错误。 */
     protected handleErrorResponse(error: any): Observable<never> {
         if (!(error.error instanceof Blob)) {
             return throwError(error);
